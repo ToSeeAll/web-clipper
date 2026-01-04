@@ -93,7 +93,9 @@ module.exports = {
       },
       {
         test: /\.less$/,
-        include: /node_modules\/antd|@ant-design|@formily/,
+        include: (resourcePath) => {
+          return /antd|@ant-design|@formily/.test(resourcePath);
+        },
         use: [
           {
             loader: 'style-loader',

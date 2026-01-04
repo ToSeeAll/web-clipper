@@ -4,13 +4,13 @@ import Service from './service';
 
 export default (): ImageHostingServiceMeta => {
   return {
-    name: 'piclist',
-    icon: 'icons/piclist.png',
-    type: 'piclist',
+    name: 'Gitea',
+    icon: 'icons/gitea.png',
+    type: 'gitea',
     service: Service,
     form: Form,
     permission: {
-      origins: ['<all_urls>'],    // often to be self-hosted
+      origins: ['<all_urls>'], // often to be self-hosted
     },
   };
 };

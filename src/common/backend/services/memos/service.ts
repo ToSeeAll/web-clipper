@@ -3,18 +3,17 @@ import { extend, RequestMethod } from 'umi-request';
 import { CompleteStatus } from '../interface';
 import { Repository } from '@/common/backend/services/interface';
 import {
-	MemosBackendServiceConfig,
-	MemoCreateDocumentRequest,
-	MemosUserResponse,
-	MemosUserInfo
+  MemosBackendServiceConfig,
+  MemoCreateDocumentRequest,
+  MemosUserResponse,
+  MemosUserInfo,
 } from './interface';
-
 
 export default class MemosDocumentService implements DocumentService {
   private request: RequestMethod;
   private token: string;
   private origin: string;
-	private UserInfo: MemosUserInfo | null;
+  private UserInfo: MemosUserInfo | null;
 
   constructor({ accessToken, origin }: MemosBackendServiceConfig) {
     const realHost = origin || 'https://demo.usememos.com';
@@ -24,23 +23,27 @@ export default class MemosDocumentService implements DocumentService {
       timeout: 5000,
     });
     this.request.interceptors.response.use(
-      async response => {
+      async (response) => {
         if (!response.ok) {
           const json = await response.clone().json();
-          throw new Error(`(${response.status}) Err_id=${json.code || ''}: ${json.message || '未知错误'}`);
+          throw new Error(
+            `(${response.status}) Err_id=${json.code || ''}: ${json.message || '未知错误'}`
+          );
         }
         return response;
       },
-      error => {
+      (error) => {
         if (error.response) {
           // 服务器返回错误
           return error.response.json().then((json: any) => {
-            throw new Error(`(${error.response.status}) code=${json.id || ''}: ${json.message || error.message || '未知错误'}`);
+            throw new Error(
+              `(${error.response.status}) code=${json.id || ''}: ${json.message || error.message || '未知错误'}`
+            );
           });
         }
         // (50X)网络错误等
         throw new Error(`(500): ${error.message || '网络错误'}`);
-      },
+      }
     );
     this.token = accessToken;
     this.origin = realHost;
@@ -48,19 +51,19 @@ export default class MemosDocumentService implements DocumentService {
   }
 
   getId = () => {
-		return '0';
-	};
+    return '0';
+  };
 
   getUserInfo = async (): Promise<MemosUserInfo> => {
-    const response = await this.request.post<MemosUserResponse>('v1/auth/status');
+    const response = await this.request.get<MemosUserResponse>('v1/auth/me');
 
     const MemosUserInfo: MemosUserInfo = {
-      name: response.username || 'Memos User',
-      avatar: response.avatarUrl
-        ? `${this.origin}${response.avatarUrl}`
+      name: response.user.name || 'Memos User',
+      avatar: response.user.avatarUrl
+        ? `${this.origin}${response.user.avatarUrl}`
         : 'https://demo.usememos.com/full-logo.webp',
       homePage: this.origin,
-      description: response.description || 'Memos User',
+      description: response.user.description || 'Memos User',
     };
 
     this.UserInfo = MemosUserInfo;
@@ -68,14 +71,15 @@ export default class MemosDocumentService implements DocumentService {
   };
 
   private addTag = (tags: string, content: string): string => {
-    const tagArray = tags.split(',').map(tag => tag.trim()).filter(tag => tag);
-    const formattedTags = tagArray.map(tag => `#${tag}`).join(' ');
+    const tagArray = tags
+      .split(',')
+      .map((tag) => tag.trim())
+      .filter((tag) => tag);
+    const formattedTags = tagArray.map((tag) => `#${tag}`).join(' ');
     return `${content}\n${formattedTags}`;
   };
 
-  createDocument = async (
-    info: MemoCreateDocumentRequest
-  ): Promise<CompleteStatus> => {
+  createDocument = async (info: MemoCreateDocumentRequest): Promise<CompleteStatus> => {
     if (!this.UserInfo) {
       this.UserInfo = await this.getUserInfo();
     }
@@ -91,6 +95,7 @@ export default class MemosDocumentService implements DocumentService {
     }>('v1/memos', {
       data: {
         content: info.content,
+        state: 'NORMAL',
         visibility: info.visibility || 'PRIVATE',
       },
     });
@@ -101,11 +106,13 @@ export default class MemosDocumentService implements DocumentService {
   };
 
   getRepositories = async (): Promise<Repository[]> => {
-    return [{
-      id: 'memos_default',
-      name: '默认分区 Default Repo',
-      groupId: 'memos',
-      groupName: '默认分组 Defualt Group',
-    }];
+    return [
+      {
+        id: 'memos_default',
+        name: '默认分区 Default Repo',
+        groupId: 'memos',
+        groupName: '默认分组 Defualt Group',
+      },
+    ];
   };
 }
